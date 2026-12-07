@@ -71,10 +71,10 @@
   "tracking": {
     "_nota": "IDs de medição. Campo vazio = ferramenta desligada. Com tudo vazio, o site não mostra aviso de cookies. Ver docs/MARKETING.md.",
     "ga4Id": "G-01HC7D1D4E",
-    "googleAdsId": "",
+    "googleAdsId": "AW-18594110508",
     "googleAdsConversions": {
-      "whatsapp": "",
-      "lead": "",
+      "whatsapp": "AW-18594110508/G5sqCNSU48YdEKy4rqJF",
+      "lead": "AW-18594110508/2vLlCNGU48YdEKy4rqJF",
       "phone": "",
       "catalog": ""
     },
