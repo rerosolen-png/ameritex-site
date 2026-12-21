@@ -20,7 +20,9 @@ O site antigo tinha nove produtos genéricos ("Toalha Mesa Impermeavel", "Tecido
 | `<html lang="pt-BR">`, `og:locale pt_BR` | `layout.mjs` |
 | Open Graph e Twitter Card com imagem por página | `layout.mjs` (`ogImage` = imagem de destaque) |
 | Dados estruturados JSON-LD: `Organization` (todas), `WebSite` + `FAQPage` (início), `BreadcrumbList` (internas), `Product` por linha + `FAQPage` (produtos), `ItemList` (listagem), `Article` (guias), `AboutPage`, `ContactPage` + `LocalBusiness`, `DigitalDocument` (catálogo) | `layout.mjs` e templates de página |
-| `sitemap.xml` com `lastmod` e `robots.txt` com referência ao sitemap | `build.mjs`, `public/robots.txt` |
+| `sitemap.xml` com `lastmod` e `robots.txt` com referência ao sitemap | `build.mjs`, `src/lib/llms.mjs` |
+| Robôs de IA liberados pelo nome no `robots.txt` (ChatGPT, Claude, Perplexity, Gemini, Apple) | lista `AI_BOTS` em `src/lib/llms.mjs` |
+| `llms.txt`: resumo do site em Markdown para IAs (dados da empresa, perguntas frequentes e links de produtos, guias e contato), no formato de https://llmstxt.org/ | `src/lib/llms.mjs`, gerado a partir de `site.json`, `produtos.json`, `faq.json` e dos guias |
 | Breadcrumbs visíveis e marcados | `components.mjs` |
 | Imagens com `alt` descritivo (código + nome da estampa), `width`/`height` (sem CLS) e `loading="lazy"` (exceto a primeira dobra, com `fetchpriority="high"`) | `components.mjs` |
 | Links internos entre produtos relacionados, guias ↔ produtos, menu e rodapé completos | templates e `related` |
@@ -57,7 +59,19 @@ O site antigo tinha nove produtos genéricos ("Toalha Mesa Impermeavel", "Tecido
 7. **Conteúdo contínuo:** publicar um guia novo por mês (dúvidas reais do balcão), atualizar as páginas de produto a cada catálogo e manter os guias com `updated` quando revisados.
 8. **Backlinks:** solicitar que fornecedores, associações e clientes-chave linkem para o site; cadastrar em diretórios B2B do setor têxtil e de utilidades domésticas.
 
-## 5. O que não fazer
+## 5. Recomendação por IAs (ChatGPT, Claude, Gemini, Perplexity)
+
+As IAs respondem com o que leem na web e, no caso das que têm busca, com o que os buscadores entregam. O site ajuda de três formas, todas automáticas:
+
+- **Acesso:** o `robots.txt` libera o site inteiro e cita pelo nome os robôs de IA de busca, de respostas e de treinamento. Os nomes vêm da documentação oficial de cada empresa (links em `src/lib/llms.mjs`); revise a lista uma vez por ano.
+- **Resumo:** o `llms.txt` reúne em um arquivo curto quem é a empresa, como comprar e onde está cada linha de produto. Ele é refeito a cada build, então muda sozinho quando `site.json`, `produtos.json`, `faq.json` ou um guia mudam. É uma proposta de padrão: nenhuma grande IA confirmou que o usa nas respostas, mas o custo de manter é zero.
+- **Conteúdo:** páginas em HTML puro, com fatos concretos (medidas, composição, gramatura, códigos) e dados estruturados. É o que as IAs citam.
+
+O que mais pesa fica fora do site: estar no índice do Bing (base do Copilot e uma das fontes de busca do ChatGPT, que também tem robô próprio) e do Google (usado pelo Gemini), ter o Perfil da Empresa no Google preenchido, redes sociais em `social` de `site.json` e menções em outros sites (itens 2, 3 e 8 do checklist acima).
+
+A prévia no GitHub Pages não gera `llms.txt` e mantém o `robots.txt` simples, para não ser citada no lugar do domínio oficial.
+
+## 6. O que não fazer
 
 - Não criar páginas quase iguais para cada estampa (conteúdo duplicado). As variantes vivem na página da linha, com âncoras.
 - Não trocar URLs sem adicionar o redirecionamento em `redirects.json`.

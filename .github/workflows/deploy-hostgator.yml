@@ -108,6 +108,7 @@ jobs:
           check "CSS desta versão no ar"    200 "$(code "$url/assets/css/$css")"
           check "página de produto"         200 "$(code "$url/produtos/passadeiras-de-pvc/")"
           check "sitemap"                   200 "$(code "$url/sitemap.xml")"
+          check "resumo para IAs (llms.txt)" 200 "$(code "$url/llms.txt")"
           check "redirecionamento antigo"   301 "$(code "$url/sobre-nos/")"
           check "página inexistente"        404 "$(code "$url/pagina-que-nao-existe-$RANDOM/")"
           check "arquivo oculto bloqueado"  403 "$(code "$url/.htaccess")"

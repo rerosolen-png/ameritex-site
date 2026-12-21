@@ -12,6 +12,8 @@
  * - blocos JSON-LD são JSON válido
  * - sitemap.xml lista todas as páginas indexáveis
  *
+ * E, para o site como um todo: .htaccess, robots.txt e llms.txt (formato e links).
+ *
  * Sai com código 1 se houver qualquer erro.
  */
 
@@ -202,6 +204,35 @@ if (fs.existsSync(htaccessFile)) {
   errors.push('.htaccess não foi gerado (esperado quando o site fica na raiz do domínio)');
 }
 
+// robots.txt e llms.txt (robôs de busca e de IA)
+const robotsFile = path.join(DIST, 'robots.txt');
+if (!fs.existsSync(robotsFile)) errors.push('robots.txt não foi gerado');
+else {
+  const robots = fs.readFileSync(robotsFile, 'utf8');
+  if (!/^Sitemap:\s*https?:\/\/\S+\/sitemap\.xml$/m.test(robots)) errors.push('robots.txt: falta a linha Sitemap');
+  if (/^Disallow:\s*\/\s*$/m.test(robots)) errors.push('robots.txt: há um "Disallow: /" bloqueando o site inteiro');
+}
+const llmsFile = path.join(DIST, 'llms.txt');
+let llmsLinks = 0;
+if (fs.existsSync(llmsFile)) {
+  const llms = fs.readFileSync(llmsFile, 'utf8');
+  const lines = llms.split('\n');
+  if (!/^# \S/.test(lines[0])) errors.push('llms.txt: a primeira linha precisa ser o título ("# Nome")');
+  if (lines.filter((l) => /^# /.test(l)).length !== 1) errors.push('llms.txt: deve haver exatamente um título de nível 1');
+  if (!lines.some((l) => l.startsWith('> '))) errors.push('llms.txt: falta o resumo em citação ("> ...")');
+  const origin = String(buildMeta.siteUrl || '').replace(/\/+$/, '');
+  for (const m of llms.matchAll(/^- \[[^\]]+\]\(([^)\s]+)\)/gm)) {
+    llmsLinks += 1;
+    if (!origin || !m[1].startsWith(`${origin}/`)) errors.push(`llms.txt: link fora do site ou sem URL completa: ${m[1]}`);
+    else if (!resolveInternal(m[1].slice(origin.length))) errors.push(`llms.txt: link quebrado: ${m[1]}`);
+  }
+  if (!llmsLinks) errors.push('llms.txt: nenhuma lista de links encontrada');
+  const kb = fs.statSync(llmsFile).size / 1024;
+  if (kb > 50) warnings.push(`llms.txt com ${Math.round(kb)} KB (deve ser um resumo curto)`);
+} else if (!buildMeta.staging) {
+  errors.push('llms.txt não foi gerado (esperado em produção)');
+}
+
 // imagens grandes demais (performance)
 for (const file of listFiles(path.join(DIST, 'assets', 'img'))) {
   const kb = fs.statSync(file).size / 1024;
@@ -210,5 +241,5 @@ for (const file of listFiles(path.join(DIST, 'assets', 'img'))) {
 
 for (const w of warnings) console.warn(`⚠ ${w}`);
 for (const e of errors) console.error(`✖ ${e}`);
-console.log(`\n${htmlFiles.length} páginas verificadas · ${htaccessRules} regras 301 no .htaccess · ${trackedPages} com medição · ${errors.length} erro(s) · ${warnings.length} aviso(s)${BASE ? ` · caminho base ${BASE}` : ''}`);
+console.log(`\n${htmlFiles.length} páginas verificadas · ${htaccessRules} regras 301 no .htaccess · ${trackedPages} com medição · ${llmsLinks} links no llms.txt · ${errors.length} erro(s) · ${warnings.length} aviso(s)${BASE ? ` · caminho base ${BASE}` : ''}`);
 process.exit(errors.length ? 1 : 0);

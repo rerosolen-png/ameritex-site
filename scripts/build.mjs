@@ -8,7 +8,7 @@
  * 2. copia public/ (arquivos servidos como estão) e src/assets/img
  * 3. gera CSS e JS com hash no nome (cache busting)
  * 4. carrega e valida o conteúdo (src/data + src/content)
- * 5. renderiza todas as páginas, sitemap.xml e robots.txt
+ * 5. renderiza todas as páginas, sitemap.xml, robots.txt e llms.txt
  *
  * Sem dependências externas: apenas APIs nativas do Node.js (>= 20).
  */
@@ -20,6 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { loadContent, ContentError } from '../src/lib/content.mjs';
 import { renderPages } from '../src/templates/index.mjs';
 import { renderHtaccess } from '../src/lib/htaccess.mjs';
+import { renderRobots, renderLlmsTxt } from '../src/lib/llms.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(ROOT, 'src');
@@ -163,7 +164,17 @@ export async function build({ quiet = false } = {}) {
     .map((p) => `  <url><loc>${site.siteUrl}${p.url}</loc><lastmod>${p.lastmod || lastmod}</lastmod></url>`)
     .join('\n')}\n</urlset>\n`;
   writeFile('sitemap.xml', sitemap);
-  writeFile('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${site.siteUrl}/sitemap.xml\n`);
+  writeFile('robots.txt', renderRobots({ siteUrl: site.siteUrl, staging }));
+
+  // 7. llms.txt: resumo do site para robôs de IA. Só em produção, para a prévia não ser citada.
+  if (!staging) {
+    const llms = renderLlmsTxt(content);
+    for (const link of llms.links) {
+      const exists = seen.has(link) || fs.existsSync(path.join(DIST, link.replace(/^\//, '')));
+      if (!exists) throw new ContentError(`llms.txt: o link "${link}" não corresponde a nenhuma página ou arquivo do site`);
+    }
+    writeFile('llms.txt', llms.text);
+  }
   const manifest = {
     name: `${site.brand} – ${site.tagline}`,
     short_name: site.brand,
