@@ -30,6 +30,7 @@ O Google recebe o estado do consentimento pelo **Consent Mode v2** (`ad_storage`
 | Clica no e-mail | `email_click` | `Contact` | |
 | Envia o formulário de orçamento | `generate_lead` | `Lead` | `googleAdsConversions.lead` |
 | Baixa o catálogo em PDF | `catalog_download` | `CatalogDownload` (personalizado) | `googleAdsConversions.catalog` |
+| Cadastra-se para receber novidades | `newsletter_signup` (com a origem: `rodape` ou `orcamento`) | `Subscribe` | |
 
 Nenhum dado pessoal do formulário (nome, telefone, cidade, mensagem) é enviado às ferramentas. Do formulário vão apenas o produto de interesse e o tipo de negócio.
 
@@ -105,3 +106,54 @@ Exemplo:
 - **Sem Google Tag Manager.** As tags ficam no repositório, versionadas e validadas pelo CI. O site carrega menos código e toda mudança passa por revisão. Se a equipe de marketing precisar publicar tags sem deploy, o GTM pode ser adicionado depois.
 - **Consentimento básico, sem pings.** Sem autorização, o site não envia nenhum dado ao Google nem à Meta. A consequência é que visitas de quem recusa não aparecem nos relatórios.
 - **Eventos com nomes próprios** (`whatsapp_click`, `catalog_download`) para não duplicar o que a medição otimizada do GA4 já coleta sozinha, como downloads e cliques de saída.
+
+## 7. Cadastro de novidades (e-mail marketing)
+
+O site coleta e-mail (e, se a pessoa quiser, WhatsApp) de quem **autoriza** receber novidades. A lista fica na [Brevo](https://app.brevo.com), no plano gratuito (300 e-mails por dia). O site não guarda nada: os dados vão direto do navegador do visitante para a Brevo.
+
+### Onde o visitante se cadastra
+
+| Lugar | Campos | Origem gravada na Brevo |
+| --- | --- | --- |
+| Rodapé de todas as páginas | e-mail (obrigatório), WhatsApp (opcional) | `rodape` |
+| Formulário de orçamento, opção "Quero receber novidades" | e-mail, nome e telefone do próprio formulário | `orcamento` |
+
+Regras que o build confere (`scripts/check.mjs`):
+
+- a caixa de autorização nunca vem marcada e, no rodapé, é obrigatória;
+- o formulário só pode apontar para `sibforms.com` (Brevo);
+- há link para a política de privacidade e um campo-isca contra robôs;
+- a política de privacidade explica o cadastro.
+
+No formulário de orçamento, o cadastro só é enviado se a opção estiver marcada; o pedido de orçamento segue pelo WhatsApp de qualquer jeito.
+
+### Configuração
+
+Bloco `newsletter` de `src/data/site.json`:
+
+| Campo | O que é |
+| --- | --- |
+| `formUrl` | Endereço do formulário na Brevo (Marketing → Forms → formulário → Share → campo "Quick share"). Vazio desliga o cadastro e o site não mostra nada. |
+| `doubleOptIn` | `true` quando o formulário da Brevo estiver em "Double confirmation email". Só muda a mensagem mostrada ao visitante ("confira seu e-mail"). |
+| `provider` | Nome da plataforma citado na política de privacidade. |
+
+Na Brevo (conta da empresa):
+
+- lista **Novidades Ameritex** (#3);
+- formulário **Novidades Ameritex - site**, com os campos `EMAIL`, `FIRSTNAME`, `TELEFONE`, `ORIGEM` e `OPT_IN`;
+- atributos de contato criados para o site: `TELEFONE` e `ORIGEM` (texto).
+
+Se um campo for renomeado ou removido no formulário da Brevo, ajuste também `src/scripts/main.js` e `newsletterSignup` em `src/templates/components.mjs`.
+
+A prévia (GitHub Pages) nunca mostra o cadastro, para não misturar testes com contatos reais.
+
+### Pendências na Brevo
+
+- **Verificar o telefone da conta.** Sem isso a Brevo não envia campanhas nem o e-mail de confirmação (double opt-in). Depois de verificar: Forms → formulário → Settings → "Double confirmation email", e `doubleOptIn: true` em `site.json`.
+- **Autenticar o domínio** (Settings → Senders, domains, IPs): registros DKIM (`brevo1._domainkey`, `brevo2._domainkey`), código de verificação (TXT) e DMARC com `rua`. Sem isso os e-mails saem com remetente da própria Brevo e a entrega piora. Não mexer nos registros MX nem no SPF do Google.
+
+### Como testar
+
+1. Em uma janela anônima, cadastre um e-mail seu no rodapé.
+2. Deve aparecer "Cadastro realizado" e o contato deve surgir em Brevo → Contacts, na lista Novidades Ameritex, com `ORIGEM = rodape`.
+3. No Analytics (Tempo real), o evento `newsletter_signup` aparece se os cookies de análise foram aceitos.

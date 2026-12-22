@@ -89,6 +89,7 @@ Guia completo em [`docs/CONTEUDO.md`](docs/CONTEUDO.md). Resumo:
 - **Guias (artigos):** crie um arquivo em `src/content/guias/` com o cabeçalho `title`, `description`, `date`, `image`, `imageAlt` e `category`.
 - **Imagens:** coloque em `src/assets/img/...` (JPEG ≤ 350 KB, largura 800–1200 px) e referencie pelo caminho relativo.
 - **Catálogo PDF:** substitua `public/downloads/catalogo-ameritex-2026.pdf` e, se o ano mudar, ajuste `catalogYear` e `catalogFile` em `site.json`.
+- **Cadastro de novidades (e-mail marketing, Brevo):** bloco `newsletter` de `site.json`. Guia em [`docs/MARKETING.md`](docs/MARKETING.md#7-cadastro-de-novidades-e-mail-marketing).
 - **Analytics, Google Ads, Meta Pixel e verificações de propriedade:** blocos `tracking` e `verification` de `site.json`. Guia em [`docs/MARKETING.md`](docs/MARKETING.md).
 
 Toda alteração é validada por `npm test`. Se algo estiver inconsistente (imagem inexistente, título longo demais, link quebrado), o build falha com uma mensagem clara e o deploy não acontece.

@@ -194,6 +194,13 @@
     adsConversion('lead');
   });
 
+  // Cadastro de novidades (disparado por main.js quando a Brevo confirma). Nenhum dado pessoal é enviado.
+  document.addEventListener('ameritex:newsletter', function (e) {
+    var detail = (e && e.detail) || {};
+    ga('newsletter_signup', { method: detail.origem || '' });
+    meta('Subscribe', { method: detail.origem || '' });
+  });
+
   // ---------------------------------------------------------------- aviso de cookies
   var banner = document.querySelector('[data-consent]');
   var options = banner ? banner.querySelector('[data-consent-options]') : null;

@@ -83,6 +83,7 @@ const htmlFiles = listFiles(DIST, '.html');
 const sitemap = fs.existsSync(path.join(DIST, 'sitemap.xml')) ? fs.readFileSync(path.join(DIST, 'sitemap.xml'), 'utf8') : '';
 const titles = new Map();
 let trackedPages = 0;
+let newsPages = 0;
 
 for (const file of htmlFiles) {
   const url = toUrl(file);
@@ -142,6 +143,29 @@ for (const file of htmlFiles) {
   if (/googletagmanager\.com|google-analytics\.com|connect\.facebook\.net/.test(html)) {
     err('script de medição fixo no HTML: ele só pode ser carregado por tracking.js, depois do consentimento');
   }
+
+  // cadastro de novidades (LGPD): a autorização nunca vem marcada e os dados só podem ir para a Brevo
+  const newsForms = html.match(/<form\b[^>]*\sdata-news-form[\s>][\s\S]*?<\/form>/gi) || [];
+  if (buildMeta.newsletter && newsForms.length !== 1) err(`${newsForms.length} formulário(s) de novidades (esperado 1, no rodapé)`);
+  if (!buildMeta.newsletter && (newsForms.length || /sibforms\.com/.test(html))) err('cadastro de novidades presente com newsletter desligada');
+  for (const f of newsForms) {
+    newsPages += 1;
+    const action = attr(f.match(/<form\b[^>]*>/i)[0], 'action') || '';
+    if (!/^https:\/\/[a-z0-9]+\.sibforms\.com\/serve\//.test(action)) err(`formulário de novidades aponta para fora da Brevo: ${action}`);
+    const email = (f.match(/<input\b[^>]*name\s*=\s*["']EMAIL["'][^>]*>/i) || [])[0];
+    if (!email || attr(email, 'type') !== 'email' || !/\srequired\b/i.test(email)) err('formulário de novidades: campo EMAIL precisa ser type=email e obrigatório');
+    const optin = (f.match(/<input\b[^>]*name\s*=\s*["']OPT_IN["'][^>]*>/i) || [])[0];
+    if (!optin) err('formulário de novidades sem a caixa de autorização (OPT_IN)');
+    else {
+      if (/\schecked\b/i.test(optin)) err('formulário de novidades: a caixa de autorização não pode vir marcada');
+      if (!/\srequired\b/i.test(optin)) err('formulário de novidades: a caixa de autorização precisa ser obrigatória');
+    }
+    if (!/name\s*=\s*["']email_address_check["']/i.test(f)) err('formulário de novidades sem o campo-isca contra robôs');
+    if (!/politica-de-privacidade/.test(f)) err('formulário de novidades sem link para a política de privacidade');
+  }
+  const quoteOptin = (html.match(/<input\b[^>]*name\s*=\s*["']novidades["'][^>]*>/i) || [])[0];
+  if (quoteOptin && /\schecked\b/i.test(quoteOptin)) err('formulário de orçamento: a opção de novidades não pode vir marcada');
+  if (buildMeta.newsletter && url === '/politica-de-privacidade/' && !/Cadastro de novidades/.test(html)) err('política de privacidade não explica o cadastro de novidades');
 
   const imgs = html.match(/<img\b[^>]*>/gi) || [];
   for (const tag of imgs) {
@@ -241,5 +265,5 @@ for (const file of listFiles(path.join(DIST, 'assets', 'img'))) {
 
 for (const w of warnings) console.warn(`⚠ ${w}`);
 for (const e of errors) console.error(`✖ ${e}`);
-console.log(`\n${htmlFiles.length} páginas verificadas · ${htaccessRules} regras 301 no .htaccess · ${trackedPages} com medição · ${llmsLinks} links no llms.txt · ${errors.length} erro(s) · ${warnings.length} aviso(s)${BASE ? ` · caminho base ${BASE}` : ''}`);
+console.log(`\n${htmlFiles.length} páginas verificadas · ${htaccessRules} regras 301 no .htaccess · ${trackedPages} com medição · ${newsPages} com cadastro de novidades · ${llmsLinks} links no llms.txt · ${errors.length} erro(s) · ${warnings.length} aviso(s)${BASE ? ` · caminho base ${BASE}` : ''}`);
 process.exit(errors.length ? 1 : 0);

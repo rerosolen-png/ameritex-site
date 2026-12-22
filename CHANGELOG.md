@@ -7,6 +7,9 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Adicionado
 
+- Cadastro de novidades (e-mail marketing) ligado à Brevo: formulário no rodapé de todas as páginas (e-mail obrigatório, WhatsApp opcional) e opção "Quero receber novidades" no formulário de orçamento. A autorização nunca vem marcada (LGPD). Configuração no bloco `newsletter` de `site.json`, com validação do endereço no build e regras em `scripts/check.mjs`.
+- Campo de e-mail (opcional) no formulário de orçamento, incluído na mensagem do WhatsApp.
+- Evento `newsletter_signup` no Analytics, sem dados pessoais.
 - Medição com consentimento (LGPD): aviso de cookies com escolha por categoria e `src/scripts/tracking.js`, que carrega Google Analytics 4, Google Ads (Consent Mode v2) e Meta Pixel só depois da autorização. IDs nos blocos `tracking` e `verification` de `site.json`, com validação de formato no build.
 - Eventos de conversão: clique no WhatsApp, telefone e e-mail, envio do formulário de orçamento, download do catálogo e visualização de produto.
 - Google Ads ligado (conta 754-132-6384, `AW-18594110508`), com as conversões "Formulário de orçamento" e "Clique no WhatsApp". Carrega só com consentimento de Marketing.
@@ -20,6 +23,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Alterado
 
+- Política de privacidade passa a explicar o cadastro de novidades: dados coletados, consentimento, como cancelar e o uso da Brevo como operadora.
 - A prévia no GitHub Pages passa a ser marcada como `noindex` quando o endereço difere do de produção, para não concorrer com `ameritex.com.br` nos buscadores.
 - `docs/DEPLOY.md` reescrito: produção na HostGator, prévia no GitHub Pages, backup do WordPress e como voltar atrás.
 
