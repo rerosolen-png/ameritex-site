@@ -89,9 +89,96 @@
     });
   }
 
+  // ---------------------------------------------------------------- cadastro de novidades (Brevo)
+  // Envia o cadastro em segundo plano para o formulário da Brevo. Só é chamado depois de a pessoa
+  // marcar a caixa de autorização. Devolve uma Promise que resolve com true/false (ou null se o
+  // navegador não tiver fetch; nesse caso o formulário do rodapé é enviado do jeito tradicional).
+  var sendSignup = function (url, fields) {
+    if (!url || !window.fetch || !window.FormData) return null;
+    var body = new FormData();
+    for (var k in fields) {
+      if (Object.prototype.hasOwnProperty.call(fields, k) && fields[k]) body.append(k, fields[k]);
+    }
+    body.append('OPT_IN', '1');
+    body.append('email_address_check', '');
+    body.append('locale', 'pt');
+    var post = function () {
+      return fetch(url + '?isAjax=1', { method: 'POST', body: body, mode: 'cors', credentials: 'omit', keepalive: true })
+        .then(function (res) { return res.ok ? res.json() : Promise.reject(new Error('HTTP ' + res.status)); })
+        .then(function (json) { return json && json.success ? true : Promise.reject(new Error('recusado')); });
+    };
+    // a Brevo às vezes responde com erro passageiro: tenta mais uma vez antes de avisar a pessoa
+    return post()
+      .catch(function () {
+        return new Promise(function (resolve) { setTimeout(resolve, 1500); }).then(post);
+      })
+      .catch(function () { return false; });
+  };
+  // avisa o módulo de medição (tracking.js), sem dados pessoais
+  var notify = function (name, detail) {
+    try {
+      document.dispatchEvent(new CustomEvent(name, { detail: detail || {} }));
+    } catch (err) {
+      /* navegadores sem CustomEvent: segue sem medir */
+    }
+  };
+
+  var newsForm = document.querySelector('[data-news-form]');
+  if (newsForm && window.fetch && window.FormData) {
+    var newsStatus = newsForm.querySelector('[data-news-status]');
+    var newsButton = newsForm.querySelector('button[type="submit"]');
+    var say = function (text, kind) {
+      if (!newsStatus) return;
+      newsStatus.textContent = text;
+      newsStatus.className = 'news-form__status' + (kind ? ' is-' + kind : '');
+    };
+    newsForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!newsForm.checkValidity()) {
+        newsForm.reportValidity();
+        return;
+      }
+      var nd = new FormData(newsForm);
+      var val = function (k) { return (nd.get(k) || '').toString().trim(); };
+      // isca contra robôs: se vier preenchida, finge que deu certo e não envia nada
+      if (val('email_address_check')) {
+        say(newsForm.getAttribute('data-news-done'), 'ok');
+        return;
+      }
+      if (newsButton) newsButton.disabled = true;
+      say('Enviando…', '');
+      sendSignup(newsForm.getAttribute('action'), { EMAIL: val('EMAIL'), TELEFONE: val('TELEFONE'), ORIGEM: val('ORIGEM') }).then(function (ok) {
+        if (newsButton) newsButton.disabled = false;
+        if (ok) {
+          newsForm.reset();
+          say(newsForm.getAttribute('data-news-done'), 'ok');
+          notify('ameritex:newsletter', { origem: 'rodape' });
+        } else {
+          say('Não foi possível concluir o cadastro agora. Tente de novo em instantes ou fale com a gente pelo WhatsApp.', 'erro');
+        }
+      });
+    });
+  }
+
   // ---------------------------------------------------------------- formulário → WhatsApp
   var form = document.querySelector('[data-contact-form]');
   if (form) {
+    // opção "Quero receber novidades": só aparece com JavaScript, e exige o e-mail quando marcada
+    var newsUrl = form.getAttribute('data-news-url');
+    var optinWrap = form.querySelector('[data-news-optin]');
+    var optin = optinWrap ? optinWrap.querySelector('input[type="checkbox"]') : null;
+    var emailField = form.querySelector('input[name="email"]');
+    var emailLabel = emailField ? form.querySelector('label[for="' + emailField.id + '"]') : null;
+    if (optinWrap && optin && emailField && newsUrl && window.fetch && window.FormData) {
+      optinWrap.hidden = false;
+      optin.addEventListener('change', function () {
+        emailField.required = optin.checked;
+        if (emailLabel) emailLabel.textContent = optin.checked ? 'E-mail *' : 'E-mail';
+      });
+    } else {
+      optin = null;
+    }
+
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       if (!form.checkValidity()) {
@@ -107,6 +194,7 @@
         get('empresa') ? '*Empresa:* ' + get('empresa') : null,
         '*Cidade/UF:* ' + get('cidade'),
         '*Telefone:* ' + get('telefone'),
+        get('email') ? '*E-mail:* ' + get('email') : null,
         get('tipo') ? '*Tipo de negócio:* ' + get('tipo') : null,
         get('produto') ? '*Produto de interesse:* ' + get('produto') : null,
         '',
@@ -114,11 +202,11 @@
         get('mensagem'),
       ].filter(function (l) { return l !== null; });
       var url = 'https://wa.me/' + form.getAttribute('data-wa') + '?text=' + encodeURIComponent(lines.join('\n'));
-      // avisa o módulo de medição (tracking.js), sem dados pessoais
-      try {
-        document.dispatchEvent(new CustomEvent('ameritex:lead', { detail: { produto: get('produto'), tipo: get('tipo') } }));
-      } catch (err) {
-        /* navegadores sem CustomEvent: segue sem medir */
+      notify('ameritex:lead', { produto: get('produto'), tipo: get('tipo') });
+      // cadastro de novidades: só com a caixa marcada; não atrasa nem impede a abertura do WhatsApp
+      if (optin && optin.checked && get('email')) {
+        var sent = sendSignup(newsUrl, { EMAIL: get('email'), FIRSTNAME: get('nome'), TELEFONE: get('telefone'), ORIGEM: 'orcamento' });
+        if (sent) sent.then(function (ok) { if (ok) notify('ameritex:newsletter', { origem: 'orcamento' }); });
       }
       window.open(url, '_blank', 'noopener');
     });

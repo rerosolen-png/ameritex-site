@@ -97,10 +97,15 @@ export async function build({ quiet = false } = {}) {
   const trackingName = `tracking.${hashOf(trackingJs)}.js`;
   if (tracking.enabled) writeFile(`assets/js/${trackingName}`, trackingJs);
 
+  // Cadastro de novidades (Brevo): só em produção e só se o formulário estiver configurado em site.json.
+  // A prévia nunca coleta dados, para não misturar cadastros de teste com os reais.
+  const newsletter = { ...content.site.newsletter, enabled: !staging && Boolean(content.site.newsletter.formUrl) };
+
   const ctx = {
     ...content,
     assets: { css: `/assets/css/${cssName}`, js: `/assets/js/${jsName}`, tracking: `/assets/js/${trackingName}` },
     tracking,
+    newsletter,
     buildDate,
     staging,
     /** Resolve uma imagem de src/assets/img para { src, width, height }. */
@@ -190,7 +195,7 @@ export async function build({ quiet = false } = {}) {
     ],
   };
   writeFile('manifest.webmanifest', `${JSON.stringify(manifest, null, 2)}\n`);
-  writeFile('.build-meta.json', `${JSON.stringify({ siteUrl, basePath, staging, buildDate: buildDate.toISOString(), pages: pages.length }, null, 2)}\n`);
+  writeFile('.build-meta.json', `${JSON.stringify({ siteUrl, basePath, staging, newsletter: newsletter.enabled, buildDate: buildDate.toISOString(), pages: pages.length }, null, 2)}\n`);
 
   const ms = Date.now() - started;
   log(`✔ build concluído em ${ms} ms`);
@@ -199,6 +204,7 @@ export async function build({ quiet = false } = {}) {
   log(`  url pública: ${siteUrl}${basePath ? ` (caminho base ${basePath})` : ''}${staging ? ' · PRÉVIA (noindex)' : ''}`);
   const tools = [t.ga4 && 'Analytics', t.ads && 'Google Ads', t.pixel && 'Meta Pixel'].filter(Boolean);
   log(`  medição: ${tracking.enabled ? `${tools.join(', ')} (com aviso de cookies)` : tools.length ? 'desligada na prévia' : 'nenhum ID configurado'}`);
+  log(`  novidades: ${newsletter.enabled ? `cadastro ligado (${newsletter.provider}${newsletter.doubleOptIn ? ', com confirmação por e-mail' : ''})` : newsletter.formUrl ? 'desligado na prévia' : 'formulário não configurado'}`);
   return { pages: pages.length, ms };
 }
 

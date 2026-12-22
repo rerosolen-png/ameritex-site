@@ -80,6 +80,12 @@
     },
     "metaPixelId": ""
   },
+  "newsletter": {
+    "_nota": "Cadastro de novidades (e-mail marketing). formUrl é o endereço do formulário criado na Brevo; vazio = cadastro desligado e nada aparece no site. doubleOptIn deve acompanhar a configuração do formulário na Brevo. Ver docs/MARKETING.md.",
+    "provider": "Brevo",
+    "formUrl": "https://590cf7ba.sibforms.com/serve/MUIFAHMVEVLHX2U3jPSezRR8lUx9u_WUwPtlx-_wbZf6HsYKT_VC69eZ4zY-ITdiSqnOqKklIhdwOPODgHBiU8SqFM81rcRsPMSieELNAYK4_p8pP-UrA7VxsP0FOPuqXj46jL8PBpjgfLzlYLq4RvD1jYHVXaBIaWQBr7g46Jm4O-gs9rAQSOQOIpNepI15SEhKDxRLWY2WW29f-g==",
+    "doubleOptIn": false
+  },
   "verification": {
     "_nota": "Códigos de verificação de propriedade (meta tags). Opcionais: a verificação por DNS dispensa o preenchimento.",
     "google": "",

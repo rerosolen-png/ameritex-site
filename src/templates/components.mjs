@@ -117,11 +117,52 @@ export function siteHeader(ctx, page) {
 </header>`;
 }
 
+/**
+ * Cadastro de novidades (e-mail marketing), no topo do rodapé. Só existe quando o formulário da
+ * Brevo está configurado em site.json. A caixa de autorização nunca vem marcada (LGPD).
+ * Sem JavaScript, o formulário é enviado direto à Brevo, que mostra a confirmação em outra aba;
+ * com JavaScript, main.js envia em segundo plano e mostra a confirmação aqui mesmo.
+ */
+export function newsletterSignup(ctx) {
+  const n = ctx.newsletter;
+  if (!n.enabled) return '';
+  const done = n.doubleOptIn
+    ? 'Quase lá: enviamos um e-mail para você confirmar o cadastro.'
+    : 'Cadastro realizado. Obrigado por acompanhar as novidades da Ameritex.';
+  return html`<div class="site-footer__news" id="receber-novidades">
+    <div class="container site-footer__news-inner">
+      <div class="site-footer__news-text">
+        <h2 class="site-footer__title">Novidades da ${ctx.site.brand}</h2>
+        <p>Receba lançamentos, reposições de estoque e o catálogo atualizado. Poucos envios, e você cancela quando quiser.</p>
+      </div>
+      <form class="news-form" data-news-form data-news-done="${done}" action="${n.formUrl}" method="post" target="_blank" rel="noopener">
+        <div class="news-form__fields">
+          <div class="news-form__field"><label for="n-email">E-mail *</label><input id="n-email" name="EMAIL" type="email" autocomplete="email" inputmode="email" maxlength="200" required></div>
+          <div class="news-form__field"><label for="n-whats">WhatsApp (opcional)</label><input id="n-whats" name="TELEFONE" type="tel" autocomplete="tel" maxlength="40"></div>
+          <button type="submit" class="btn btn--primary">Quero receber</button>
+        </div>
+        <label class="news-form__consent"><input type="checkbox" name="OPT_IN" value="1" required> <span>Autorizo a ${ctx.site.brand} a me enviar novidades e ofertas por e-mail e, se eu informar o número, por WhatsApp. Veja a <a href="/politica-de-privacidade/#novidades">política de privacidade</a>.</span></label>
+        ${newsletterHiddenFields('rodape')}
+        <p class="news-form__status" data-news-status role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </div>`;
+}
+
+/** Campos fixos que a Brevo espera: origem do cadastro, idioma e a isca contra robôs (deve ir vazia). */
+export function newsletterHiddenFields(origem) {
+  return html`<input type="hidden" name="ORIGEM" value="${origem}">
+        <input type="hidden" name="locale" value="pt">
+        <input type="hidden" name="html_type" value="simple">
+        <div class="hp-field" aria-hidden="true"><label>Não preencha este campo <input type="text" name="email_address_check" value="" tabindex="-1" autocomplete="off"></label></div>`;
+}
+
 export function siteFooter(ctx) {
   const { site, produtos } = ctx;
   const year = ctx.buildDate.getFullYear();
   const shown = site.addresses.filter((a) => a.show);
   return html`<footer class="site-footer">
+  ${newsletterSignup(ctx)}
   <div class="container site-footer__grid">
     <div class="site-footer__brand">
       ${img(ctx, site.logo.light, `${site.brand}`, { className: 'site-footer__logo' })}

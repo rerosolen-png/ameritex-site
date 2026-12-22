@@ -67,6 +67,13 @@ export function loadContent(srcDir) {
     pixel: tr.metaPixelId || '',
     conv: Object.fromEntries(convKeys.map((k) => [k, conv[k] || ''])),
   };
+  // ---- cadastro de novidades (opcional): o endereço do formulário precisa ser o da Brevo, para um
+  // erro de digitação não mandar os dados dos visitantes para outro lugar
+  const news = site.newsletter || {};
+  if (news.formUrl && !/^https:\/\/[a-z0-9]+\.sibforms\.com\/serve\/[A-Za-z0-9_=-]{40,400}$/.test(news.formUrl)) {
+    throw new ContentError('site.json: newsletter.formUrl com formato inválido. Esperado: https://xxxxxxxx.sibforms.com/serve/CODIGO (Brevo → Forms → Share)');
+  }
+  site.newsletter = { formUrl: news.formUrl || '', provider: news.provider || 'Brevo', doubleOptIn: news.doubleOptIn === true };
   const ver = site.verification || {};
   site.verification = { google: ver.google || '', bing: ver.bing || '', facebookDomain: ver.facebookDomain || '' };
   for (const [k, v] of Object.entries(site.verification)) {

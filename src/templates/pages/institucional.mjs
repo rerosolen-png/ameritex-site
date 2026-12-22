@@ -97,7 +97,7 @@ ${ctaBand(ctx, {})}
 }
 
 export function renderContato(ctx) {
-  const { site, produtos } = ctx;
+  const { site, produtos, newsletter } = ctx;
   const url = '/contato/';
   const title = `Contato e orçamento | Ameritex – WhatsApp ${site.whatsapp.display}`;
   const description = `Fale com a Ameritex: WhatsApp ${site.whatsapp.display}, telefone ${site.phone.display} ou ${site.email}. Orçamentos no atacado para todo o Brasil.`;
@@ -153,9 +153,10 @@ export function renderContato(ctx) {
     <div class="contact-form-wrap">
       <h2>Solicite um orçamento</h2>
       <p>Preencha os dados abaixo. Ao enviar, a mensagem é aberta no WhatsApp já formatada, para você revisar e enviar ao nosso time comercial.</p>
-      <form class="contact-form" data-contact-form data-wa="${site.whatsapp.digits}" action="${waLink(ctx)}" method="get" target="_blank">
+      <form class="contact-form" data-contact-form data-wa="${site.whatsapp.digits}" data-news-url="${newsletter.enabled ? newsletter.formUrl : ''}" action="${waLink(ctx)}" method="get" target="_blank">
         <div class="field"><label for="f-nome">Nome *</label><input id="f-nome" name="nome" type="text" autocomplete="name" required></div>
         <div class="field"><label for="f-empresa">Empresa</label><input id="f-empresa" name="empresa" type="text" autocomplete="organization"></div>
+        <div class="field"><label for="f-email">E-mail</label><input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="200"></div>
         <div class="field-row">
           <div class="field"><label for="f-cidade">Cidade / UF *</label><input id="f-cidade" name="cidade" type="text" autocomplete="address-level2" required></div>
           <div class="field"><label for="f-telefone">WhatsApp / telefone *</label><input id="f-telefone" name="telefone" type="tel" autocomplete="tel" required></div>
@@ -175,7 +176,10 @@ export function renderContato(ctx) {
           </select>
         </div>
         <div class="field"><label for="f-msg">Mensagem (códigos, quantidades, dúvidas) *</label><textarea id="f-msg" name="mensagem" rows="5" required></textarea></div>
-        <p class="form-consent">Ao enviar, você concorda com a nossa <a href="/politica-de-privacidade/">política de privacidade</a>. Usamos seus dados apenas para responder ao seu contato.</p>
+        ${newsletter.enabled
+          ? html`<label class="form-optin" data-news-optin hidden><input type="checkbox" name="novidades" value="1"> <span>Quero receber novidades e lançamentos da ${site.brand} por e-mail e WhatsApp. Posso cancelar quando quiser.</span></label>`
+          : ''}
+        <p class="form-consent">Ao enviar, você concorda com a nossa <a href="/politica-de-privacidade/">política de privacidade</a>. ${newsletter.enabled ? 'Usamos seus dados para responder ao seu contato; novidades, só se você marcar a opção acima.' : 'Usamos seus dados apenas para responder ao seu contato.'}</p>
         <button type="submit" class="btn btn--wa btn--lg btn--block">${icons.whatsapp} Enviar pelo WhatsApp</button>
         <p class="form-alt">Prefere e-mail? Escreva para <a href="mailto:${site.email}">${site.email}</a>.</p>
       </form>
@@ -279,7 +283,7 @@ ${ctaBand(ctx, {})}
 }
 
 export function renderPrivacidade(ctx) {
-  const { site, tracking } = ctx;
+  const { site, tracking, newsletter } = ctx;
   const url = '/politica-de-privacidade/';
   const title = 'Política de privacidade | Ameritex';
   const description = `Saiba como a Ameritex trata os dados pessoais enviados pelo site, formulários e WhatsApp, em conformidade com a LGPD (Lei nº 13.709/2018).`;
@@ -302,6 +306,7 @@ export function renderPrivacidade(ctx) {
     <h2>2. Dados que coletamos</h2>
     <ul>
       <li><strong>Dados de contato</strong> informados voluntariamente por você no formulário de orçamento, por e-mail ou pelo WhatsApp: nome, empresa, cidade, telefone, e-mail e o conteúdo da mensagem.</li>
+      ${newsletter.enabled ? html`<li id="novidades"><strong>Cadastro de novidades</strong>: o e-mail e, se você informar, o nome e o número de WhatsApp, quando você se cadastra no rodapé do site ou marca a opção “Quero receber novidades” no formulário de orçamento.</li>` : ''}
       <li><strong>Dados de navegação</strong> coletados de forma automática pelo servidor de hospedagem, como endereço IP, data e hora de acesso, páginas visitadas e tipo de navegador, utilizados exclusivamente para segurança e estatísticas agregadas.</li>
     </ul>
     <p>Fontes tipográficas são carregadas do Google Fonts e o mapa da página de contato é fornecido pelo Google Maps; esses serviços podem registrar o seu endereço IP conforme suas próprias políticas.</p>
@@ -317,10 +322,11 @@ export function renderPrivacidade(ctx) {
       : html`<p>O site não utiliza cookies de análise nem de publicidade.</p>`}
     <h2>3. Finalidade e base legal</h2>
     <p>Usamos os dados de contato para responder às suas solicitações, elaborar orçamentos, emitir documentos fiscais e manter o relacionamento comercial (execução de contrato e procedimentos preliminares, art. 7º, V, da LGPD, e legítimo interesse, art. 7º, IX). Não vendemos nem cedemos seus dados a terceiros para fins de marketing.${tracking.enabled ? ' O uso de cookies de análise e de marketing depende do seu consentimento (art. 7º, I), que pode ser revogado a qualquer momento.' : ''}</p>
+    ${newsletter.enabled ? html`<p>O envio de novidades, lançamentos e ofertas por e-mail e por WhatsApp só acontece com o seu consentimento (art. 7º, I), dado ao marcar a opção de cadastro, que nunca vem marcada. Você pode cancelar quando quiser, pelo link de descadastro que acompanha cada e-mail, pedindo pelo WhatsApp ou escrevendo para <a href="mailto:${site.email}">${site.email}</a>. Cancelar não afeta o atendimento dos seus pedidos e orçamentos.</p>` : ''}
     <h2>4. Compartilhamento</h2>
-    <p>Os dados podem ser compartilhados apenas com prestadores de serviço necessários à operação (transportadoras, provedores de e-mail e hospedagem, serviços de mensagens) e com autoridades quando exigido por lei.${tracking.enabled ? ` Os dados de navegação coletados com o seu consentimento são tratados por ${[(tracking.ga4 || tracking.ads) && 'Google', tracking.pixel && 'Meta'].filter(Boolean).join(' e ')}, que podem armazená-los em servidores fora do Brasil, conforme as políticas de privacidade dessas empresas.` : ''}</p>
+    <p>Os dados podem ser compartilhados apenas com prestadores de serviço necessários à operação (transportadoras, provedores de e-mail e hospedagem, serviços de mensagens) e com autoridades quando exigido por lei.${tracking.enabled ? ` Os dados de navegação coletados com o seu consentimento são tratados por ${[(tracking.ga4 || tracking.ads) && 'Google', tracking.pixel && 'Meta'].filter(Boolean).join(' e ')}, que podem armazená-los em servidores fora do Brasil, conforme as políticas de privacidade dessas empresas.` : ''}${newsletter.enabled ? ` A lista de cadastro de novidades é mantida na plataforma de e-mail marketing ${newsletter.provider}, que trata esses dados em nosso nome, apenas para o envio das nossas mensagens, e pode armazená-los em servidores fora do Brasil.` : ''}</p>
     <h2>5. Armazenamento e segurança</h2>
-    <p>Mantemos os dados pelo tempo necessário ao atendimento da solicitação e ao cumprimento de obrigações legais e fiscais. Adotamos medidas técnicas e administrativas razoáveis para proteger os dados contra acesso não autorizado, perda ou alteração.</p>
+    <p>Mantemos os dados pelo tempo necessário ao atendimento da solicitação e ao cumprimento de obrigações legais e fiscais.${newsletter.enabled ? ' Os dados do cadastro de novidades ficam guardados até você cancelar a inscrição.' : ''} Adotamos medidas técnicas e administrativas razoáveis para proteger os dados contra acesso não autorizado, perda ou alteração.</p>
     <h2>6. Seus direitos</h2>
     <p>Você pode solicitar, a qualquer momento, a confirmação do tratamento, o acesso, a correção, a anonimização, a portabilidade ou a eliminação dos seus dados, bem como revogar consentimentos. Para exercer esses direitos, escreva para <a href="mailto:${site.email}">${site.email}</a>.</p>
     <h2>7. Alterações</h2>
