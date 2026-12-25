@@ -23,6 +23,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Alterado
 
+- Cadastro de novidades passa a usar confirmação por e-mail (double opt-in): o visitante vê "enviamos um e-mail para você confirmar o cadastro" e só entra na lista depois de clicar no link. `docs/MARKETING.md` atualizado: domínio autenticado na Brevo e novo roteiro de teste.
 - Política de privacidade passa a explicar o cadastro de novidades: dados coletados, consentimento, como cancelar e o uso da Brevo como operadora.
 - A prévia no GitHub Pages passa a ser marcada como `noindex` quando o endereço difere do de produção, para não concorrer com `ameritex.com.br` nos buscadores.
 - `docs/DEPLOY.md` reescrito: produção na HostGator, prévia no GitHub Pages, backup do WordPress e como voltar atrás.

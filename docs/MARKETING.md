@@ -141,19 +141,20 @@ Na Brevo (conta da empresa):
 
 - lista **Novidades Ameritex** (#3);
 - formulário **Novidades Ameritex - site**, com os campos `EMAIL`, `FIRSTNAME`, `TELEFONE`, `ORIGEM` e `OPT_IN`;
-- atributos de contato criados para o site: `TELEFONE` e `ORIGEM` (texto).
+- atributos de contato criados para o site: `TELEFONE` e `ORIGEM` (texto);
+- confirmação de cadastro: **E-mail duplo de confirmação** (double opt-in), com o modelo "Confirmação Double opt-in do Modelo Padrão" (assunto "Confirme sua assinatura", remetente Ameritex). O contato só entra na lista depois de clicar no link desse e-mail;
+- domínio `ameritex.com.br` autenticado (DKIM `brevo1._domainkey` e `brevo2._domainkey`, código de verificação em TXT, DMARC com `rua`) e subdomínio de marca `em` para os links dos e-mails. Os registros estão na zona DNS da HostGator. Não mexer nos registros MX nem no SPF do Google.
 
 Se um campo for renomeado ou removido no formulário da Brevo, ajuste também `src/scripts/main.js` e `newsletterSignup` em `src/templates/components.mjs`.
 
 A prévia (GitHub Pages) nunca mostra o cadastro, para não misturar testes com contatos reais.
 
-### Pendências na Brevo
-
-- **Verificar o telefone da conta.** Sem isso a Brevo não envia campanhas nem o e-mail de confirmação (double opt-in). Depois de verificar: Forms → formulário → Settings → "Double confirmation email", e `doubleOptIn: true` em `site.json`.
-- **Autenticar o domínio** (Settings → Senders, domains, IPs): registros DKIM (`brevo1._domainkey`, `brevo2._domainkey`), código de verificação (TXT) e DMARC com `rua`. Sem isso os e-mails saem com remetente da própria Brevo e a entrega piora. Não mexer nos registros MX nem no SPF do Google.
+Para trocar o modo de confirmação: Marketing → Formulários → formulário → etapa Configurações. Se voltar para "Sem e-mail de confirmação", ponha `doubleOptIn: false` em `site.json`, para a mensagem do site não prometer um e-mail que não chega.
 
 ### Como testar
 
 1. Em uma janela anônima, cadastre um e-mail seu no rodapé.
-2. Deve aparecer "Cadastro realizado" e o contato deve surgir em Brevo → Contacts, na lista Novidades Ameritex, com `ORIGEM = rodape`.
-3. No Analytics (Tempo real), o evento `newsletter_signup` aparece se os cookies de análise foram aceitos.
+2. Deve aparecer "Quase lá: enviamos um e-mail para você confirmar o cadastro."
+3. O e-mail "Confirme sua assinatura" chega em instantes. Em Brevo → Transacional → E-mail → Logs, ele aparece como "Enviado" e "Entregue".
+4. Depois do clique no link do e-mail, o contato surge em Brevo → Contatos, na lista Novidades Ameritex, com `ORIGEM = rodape`. Antes do clique ele não aparece.
+5. No Analytics (Tempo real), o evento `newsletter_signup` aparece se os cookies de análise foram aceitos. Ele conta o envio do formulário, não a confirmação.
